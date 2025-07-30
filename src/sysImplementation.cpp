@@ -109,6 +109,8 @@ void SDLStub::error(const char *msg, ...) {
 	vsprintf(buf, msg, va);
 	va_end(va);
 	fprintf(stderr, "ERROR: %s!\n", buf);
+	SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Error", buf, _window);
+	destroy();
 	exit(-1);
 }
 
