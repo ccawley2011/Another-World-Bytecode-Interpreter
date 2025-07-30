@@ -19,10 +19,11 @@
 #include "bank.h"
 #include "file.h"
 #include "resource.h"
+#include "sys.h"
 
 
-Bank::Bank(const char *dataDir)
-	: _dataDir(dataDir) {
+Bank::Bank(System *stub, const char *dataDir)
+	: sys(stub), _dataDir(dataDir) {
 }
 
 bool Bank::read(const MemEntry *me, uint8_t *buf) {
@@ -33,7 +34,7 @@ bool Bank::read(const MemEntry *me, uint8_t *buf) {
 	File f;
 
 	if (!f.open(bankName, _dataDir))
-		error("Bank::read() unable to open '%s'", bankName);
+		sys->error("Bank::read() unable to open '%s'", bankName);
 
 	
 	f.seek(me->bankOffset);
@@ -55,7 +56,7 @@ bool Bank::read(const MemEntry *me, uint8_t *buf) {
 
 void Bank::decUnk1(uint8_t numChunks, uint8_t addCount) {
 	uint16_t count = getCode(numChunks) + addCount + 1;
-	debug(DBG_BANK, "Bank::decUnk1(%d, %d) count=%d", numChunks, addCount, count);
+	sys->debug(DBG_BANK, "Bank::decUnk1(%d, %d) count=%d", numChunks, addCount, count);
 	_unpCtx.datasize -= count;
 	while (count--) {
 		assert(_oBuf >= _iBuf && _oBuf >= _startBuf);
@@ -70,7 +71,7 @@ void Bank::decUnk1(uint8_t numChunks, uint8_t addCount) {
 void Bank::decUnk2(uint8_t numChunks) {
 	uint16_t i = getCode(numChunks);
 	uint16_t count = _unpCtx.size + 1;
-	debug(DBG_BANK, "Bank::decUnk2(%d) i=%d count=%d", numChunks, i, count);
+	sys->debug(DBG_BANK, "Bank::decUnk2(%d) i=%d count=%d", numChunks, i, count);
 	_unpCtx.datasize -= count;
 	while (count--) {
 		assert(_oBuf >= _iBuf && _oBuf >= _startBuf);

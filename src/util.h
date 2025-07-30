@@ -33,10 +33,6 @@ enum {
 
 extern uint16_t g_debugMask;
 
-extern void debug(uint16_t cm, const char *msg, ...);
-extern void error(const char *msg, ...);
-extern void warning(const char *msg, ...);
-
 extern void string_lower(char *p);
 extern void string_upper(char *p);
 

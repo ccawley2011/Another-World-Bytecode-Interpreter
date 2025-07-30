@@ -49,7 +49,7 @@ void Mixer::free() {
 }
 
 void Mixer::playChannel(uint8_t channel, const MixerChunk *mc, uint16_t freq, uint8_t volume) {
-	debug(DBG_SND, "Mixer::playChannel(%d, %d, %d)", channel, freq, volume);
+	sys->debug(DBG_SND, "Mixer::playChannel(%d, %d, %d)", channel, freq, volume);
 	assert(channel < AUDIO_NUM_CHANNELS);
 
 	// The mutex is acquired in the constructor
@@ -65,21 +65,21 @@ void Mixer::playChannel(uint8_t channel, const MixerChunk *mc, uint16_t freq, ui
 }
 
 void Mixer::stopChannel(uint8_t channel) {
-	debug(DBG_SND, "Mixer::stopChannel(%d)", channel);
+	sys->debug(DBG_SND, "Mixer::stopChannel(%d)", channel);
 	assert(channel < AUDIO_NUM_CHANNELS);
 	MutexStack(sys, _mutex);	
 	_channels[channel].active = false;
 }
 
 void Mixer::setChannelVolume(uint8_t channel, uint8_t volume) {
-	debug(DBG_SND, "Mixer::setChannelVolume(%d, %d)", channel, volume);
+	sys->debug(DBG_SND, "Mixer::setChannelVolume(%d, %d)", channel, volume);
 	assert(channel < AUDIO_NUM_CHANNELS);
 	MutexStack(sys, _mutex);
 	_channels[channel].volume = volume;
 }
 
 void Mixer::stopAll() {
-	debug(DBG_SND, "Mixer::stopAll()");
+	sys->debug(DBG_SND, "Mixer::stopAll()");
 	MutexStack(sys, _mutex);
 	for (uint8_t i = 0; i < AUDIO_NUM_CHANNELS; ++i) {
 		_channels[i].active = false;		
@@ -115,14 +115,14 @@ void Mixer::mix(int8_t *buf, int len) {
 
 			if (ch->chunk.loopLen != 0) {
 				if (p1 == ch->chunk.loopPos + ch->chunk.loopLen - 1) {
-					debug(DBG_SND, "Looping sample on channel %d", i);
+					sys->debug(DBG_SND, "Looping sample on channel %d", i);
 					ch->chunkPos = p2 = ch->chunk.loopPos;
 				} else {
 					p2 = p1 + 1;
 				}
 			} else {
 				if (p1 == ch->chunk.len - 1) {
-					debug(DBG_SND, "Stopping sample on channel %d", i);
+					sys->debug(DBG_SND, "Stopping sample on channel %d", i);
 					ch->active = false;
 					break;
 				} else {

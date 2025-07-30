@@ -22,6 +22,7 @@
 #include "intern.h"
 
 struct MemEntry;
+struct System;
 
 struct UnpackContext {
 	uint16_t size;
@@ -31,11 +32,13 @@ struct UnpackContext {
 };
 
 struct Bank {
+	System *sys;
+
 	UnpackContext _unpCtx;
 	const char *_dataDir;
 	uint8_t *_iBuf, *_oBuf, *_startBuf;
 
-	Bank(const char *dataDir);
+	Bank(System *stub, const char *dataDir);
 
 	bool read(const MemEntry *me, uint8_t *buf);
 	void decUnk1(uint8_t numChunks, uint8_t addCount);

@@ -57,6 +57,10 @@ struct System {
 	virtual void init(const char *title) = 0;
 	virtual void destroy() = 0;
 
+	virtual void debug(uint16_t cm, const char *msg, ...) = 0;
+	virtual void warning(const char *msg, ...) = 0;
+	virtual void error(const char *msg, ...) = 0;
+
 	virtual void setPalette(const uint8_t *buf) = 0;
 	virtual void updateDisplay(const uint8_t *buf) = 0;
 

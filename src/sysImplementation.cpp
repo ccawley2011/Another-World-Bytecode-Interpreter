@@ -40,6 +40,9 @@ struct SDLStub : System {
 	virtual ~SDLStub() {}
 	virtual void init(const char *title);
 	virtual void destroy();
+	virtual void debug(uint16_t cm, const char *msg, ...);
+	virtual void warning(const char *msg, ...);
+	virtual void error(const char *msg, ...);
 	virtual void setPalette(const uint8_t *buf);
 	virtual void updateDisplay(const uint8_t *src);
 	virtual void processEvents();
@@ -76,6 +79,37 @@ void SDLStub::init(const char *title) {
 void SDLStub::destroy() {
 	cleanupGfxMode();
 	SDL_Quit();
+}
+
+void SDLStub::debug(uint16_t cm, const char *msg, ...) {
+	char buf[1024];
+	if (cm & g_debugMask) {
+		va_list va;
+		va_start(va, msg);
+		vsprintf(buf, msg, va);
+		va_end(va);
+		printf("%s\n", buf);
+		fflush(stdout);
+	}
+}
+
+void SDLStub::warning(const char *msg, ...) {
+	char buf[1024];
+	va_list va;
+	va_start(va, msg);
+	vsprintf(buf, msg, va);
+	va_end(va);
+	fprintf(stderr, "WARNING: %s!\n", buf);
+}
+
+void SDLStub::error(const char *msg, ...) {
+	char buf[1024];
+	va_list va;
+	va_start(va, msg);
+	vsprintf(buf, msg, va);
+	va_end(va);
+	fprintf(stderr, "ERROR: %s!\n", buf);
+	exit(-1);
 }
 
 static SDL_Color palette[NUM_COLORS];

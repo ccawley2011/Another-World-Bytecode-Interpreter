@@ -20,21 +20,22 @@
 #include "bank.h"
 #include "file.h"
 #include "serializer.h"
+#include "sys.h"
 #include "video.h"
 #include "util.h"
 #include "parts.h"
 
-Resource::Resource(Video *vid, const char *dataDir) 
-	: video(vid), _dataDir(dataDir), currentPartId(0),requestedNextPart(0) {
+Resource::Resource(Video *vid, System *stub, const char *dataDir) 
+	: video(vid), sys(stub), _dataDir(dataDir), currentPartId(0),requestedNextPart(0) {
 }
 
 void Resource::readBank(const MemEntry *me, uint8_t *dstBuf) {
 	uint16_t n = me - _memList;
-	debug(DBG_BANK, "Resource::readBank(%d)", n);
+	sys->debug(DBG_BANK, "Resource::readBank(%d)", n);
 
-	Bank bk(_dataDir);
+	Bank bk(sys, _dataDir);
 	if (!bk.read(me, dstBuf)) {
-		error("Resource::readBank() unable to unpack entry %d\n", n);
+		sys->error("Resource::readBank() unable to unpack entry %d\n", n);
 	}
 
 }
@@ -71,7 +72,7 @@ void Resource::readEntries() {
 	
 
 	if (!f.open("memlist.bin", _dataDir)) {
-		error("Resource::readEntries() unable to open 'memlist.bin' file\n");
+		sys->error("Resource::readEntries() unable to open 'memlist.bin' file\n");
 		//Error will exit() no need to return or do anything else.
 	}
 
@@ -116,7 +117,7 @@ void Resource::readEntries() {
 		resourceSizeStats[memEntry->type][RES_COMPRESSED] += memEntry->packedSize;
 		resourceSizeStats[STATS_TOTAL_SIZE][RES_COMPRESSED] += memEntry->packedSize;
 
-		debug(DBG_RES, "R:0x%02X, %-17s size=%5d (compacted gain=%2.0f%%)",
+		sys->debug(DBG_RES, "R:0x%02X, %-17s size=%5d (compacted gain=%2.0f%%)",
 				resourceCounter,
 				resTypeToString(memEntry->type),
 				memEntry->size,
@@ -128,21 +129,21 @@ void Resource::readEntries() {
 		memEntry++;
 	}
 
-	debug(DBG_RES,"\n");
-	debug(DBG_RES,"Total # resources: %d",resourceCounter);
-	debug(DBG_RES,"Compressed       : %d",resourceUnitStats[STATS_TOTAL_SIZE][RES_COMPRESSED]);
-	debug(DBG_RES,"Uncompressed     : %d",resourceUnitStats[STATS_TOTAL_SIZE][RES_SIZE]);
-	debug(DBG_RES,"Note: %2.0f%% of resources are compressed.",100*resourceUnitStats[STATS_TOTAL_SIZE][RES_COMPRESSED]/(float)resourceCounter);
+	sys->debug(DBG_RES,"\n");
+	sys->debug(DBG_RES,"Total # resources: %d",resourceCounter);
+	sys->debug(DBG_RES,"Compressed       : %d",resourceUnitStats[STATS_TOTAL_SIZE][RES_COMPRESSED]);
+	sys->debug(DBG_RES,"Uncompressed     : %d",resourceUnitStats[STATS_TOTAL_SIZE][RES_SIZE]);
+	sys->debug(DBG_RES,"Note: %2.0f%% of resources are compressed.",100*resourceUnitStats[STATS_TOTAL_SIZE][RES_COMPRESSED]/(float)resourceCounter);
 
-	debug(DBG_RES,"\n");
-	debug(DBG_RES,"Total size (uncompressed) : %7d bytes.",resourceSizeStats[STATS_TOTAL_SIZE][RES_SIZE]);
-	debug(DBG_RES,"Total size (compressed)   : %7d bytes.",resourceSizeStats[STATS_TOTAL_SIZE][RES_COMPRESSED]);
-	debug(DBG_RES,"Note: Overall compression gain is : %2.0f%%.",
+	sys->debug(DBG_RES,"\n");
+	sys->debug(DBG_RES,"Total size (uncompressed) : %7d bytes.",resourceSizeStats[STATS_TOTAL_SIZE][RES_SIZE]);
+	sys->debug(DBG_RES,"Total size (compressed)   : %7d bytes.",resourceSizeStats[STATS_TOTAL_SIZE][RES_COMPRESSED]);
+	sys->debug(DBG_RES,"Note: Overall compression gain is : %2.0f%%.",
 		(resourceSizeStats[STATS_TOTAL_SIZE][RES_SIZE] - resourceSizeStats[STATS_TOTAL_SIZE][RES_COMPRESSED])/(float)resourceSizeStats[STATS_TOTAL_SIZE][RES_SIZE]*100);
 
-	debug(DBG_RES,"\n");
+	sys->debug(DBG_RES,"\n");
 	for(int i=0 ; i < 6 ; i++)
-		debug(DBG_RES,"Total %-17s unpacked size: %7d (%2.0f%% of total unpacked size) packedSize %7d (%2.0f%% of floppy space) gain:(%2.0f%%)",
+		sys->debug(DBG_RES,"Total %-17s unpacked size: %7d (%2.0f%% of total unpacked size) packedSize %7d (%2.0f%% of floppy space) gain:(%2.0f%%)",
 			resTypeToString(i),
 			resourceSizeStats[i][RES_SIZE],
 			resourceSizeStats[i][RES_SIZE] / (float)resourceSizeStats[STATS_TOTAL_SIZE][RES_SIZE] * 100.0f,
@@ -150,11 +151,11 @@ void Resource::readEntries() {
 			resourceSizeStats[i][RES_COMPRESSED] / (float)resourceSizeStats[STATS_TOTAL_SIZE][RES_COMPRESSED] * 100.0f,
 			(resourceSizeStats[i][RES_SIZE] - resourceSizeStats[i][RES_COMPRESSED]) / (float)resourceSizeStats[i][RES_SIZE] * 100.0f);
 
-	debug(DBG_RES,"Note: Damn you sound compression rate!");
+	sys->debug(DBG_RES,"Note: Damn you sound compression rate!");
 
-	debug(DBG_RES,"\nTotal bank files:              %d",resourceUnitStats[STATS_TOTAL_SIZE][RES_SIZE]+resourceUnitStats[STATS_TOTAL_SIZE][RES_COMPRESSED]);
+	sys->debug(DBG_RES,"\nTotal bank files:              %d",resourceUnitStats[STATS_TOTAL_SIZE][RES_SIZE]+resourceUnitStats[STATS_TOTAL_SIZE][RES_COMPRESSED]);
 	for(int i=0 ; i < 6 ; i++)
-		debug(DBG_RES,"Total %-17s files: %3d",resTypeToString(i),resourceUnitStats[i][RES_SIZE]+resourceUnitStats[i][RES_COMPRESSED]);
+		sys->debug(DBG_RES,"Total %-17s files: %3d",resTypeToString(i),resourceUnitStats[i][RES_SIZE]+resourceUnitStats[i][RES_COMPRESSED]);
 
 }
 
@@ -194,7 +195,7 @@ void Resource::loadMarkedAsNeeded() {
 		} else {
 			loadDestination = _scriptCurPtr;
 			if (me->size > _vidBakPtr - _scriptCurPtr) {
-				warning("Resource::load() not enough memory");
+				sys->warning("Resource::load() not enough memory");
 				me->state = MEMENTRY_STATE_NOT_NEEDED;
 				continue;
 			}
@@ -202,10 +203,10 @@ void Resource::loadMarkedAsNeeded() {
 
 
 		if (me->bankId == 0) {
-			warning("Resource::load() ec=0x%X (me->bankId == 0)", 0xF00);
+			sys->warning("Resource::load() ec=0x%X (me->bankId == 0)", 0xF00);
 			me->state = MEMENTRY_STATE_NOT_NEEDED;
 		} else {
-			debug(DBG_BANK, "Resource::load() bufPos=%X size=%X type=%X pos=%X bankId=%X", loadDestination - _memPtrStart, me->packedSize, me->type, me->bankOffset, me->bankId);
+			sys->debug(DBG_BANK, "Resource::load() bufPos=%X size=%X type=%X pos=%X bankId=%X", loadDestination - _memPtrStart, me->packedSize, me->type, me->bankOffset, me->bankId);
 			readBank(me, loadDestination);
 			if(me->type == RT_POLY_ANIM) {
         video->copyPage(_vidCurPtr);
@@ -281,7 +282,7 @@ void Resource::setupPart(uint16_t partId) {
 		return;
 
 	if (partId < GAME_PART_FIRST || partId > GAME_PART_LAST)
-		error("Resource::setupPart() ec=0x%X invalid partId", partId);
+		sys->error("Resource::setupPart() ec=0x%X invalid partId", partId);
 
 	uint16_t memListPartIndex = partId - GAME_PART_FIRST;
 
@@ -316,14 +317,14 @@ void Resource::setupPart(uint16_t partId) {
 	if (video2Index != MEMLIST_PART_NONE) 
 		_segVideo2 = _memList[video2Index].bufPtr;
 	
-	debug(DBG_RES,"");
-	debug(DBG_RES,"setupPart(%d)",partId-GAME_PART_FIRST);
-	debug(DBG_RES,"Loaded resource %d (%s) in segPalettes.",paletteIndex,resTypeToString(_memList[paletteIndex].type));
-	debug(DBG_RES,"Loaded resource %d (%s) in segBytecode.",codeIndex,resTypeToString(_memList[codeIndex].type));
-	debug(DBG_RES,"Loaded resource %d (%s) in segCinematic.",videoCinematicIndex,resTypeToString(_memList[videoCinematicIndex].type));
+	sys->debug(DBG_RES,"");
+	sys->debug(DBG_RES,"setupPart(%d)",partId-GAME_PART_FIRST);
+	sys->debug(DBG_RES,"Loaded resource %d (%s) in segPalettes.",paletteIndex,resTypeToString(_memList[paletteIndex].type));
+	sys->debug(DBG_RES,"Loaded resource %d (%s) in segBytecode.",codeIndex,resTypeToString(_memList[codeIndex].type));
+	sys->debug(DBG_RES,"Loaded resource %d (%s) in segCinematic.",videoCinematicIndex,resTypeToString(_memList[videoCinematicIndex].type));
 
 	if (video2Index != MEMLIST_PART_NONE) 
-		debug(DBG_RES,"Loaded resource %d (%s) in _segVideo2.",video2Index,resTypeToString(_memList[video2Index].type));
+		sys->debug(DBG_RES,"Loaded resource %d (%s) in _segVideo2.",video2Index,resTypeToString(_memList[video2Index].type));
 
 
 

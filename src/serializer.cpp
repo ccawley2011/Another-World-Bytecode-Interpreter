@@ -18,14 +18,15 @@
 
 #include "serializer.h"
 #include "file.h"
+#include "sys.h"
 
 
-Serializer::Serializer(File *stream, Mode mode, uint8_t *ptrBlock, uint16_t saveVer)
-	: _stream(stream), _mode(mode), _ptrBlock(ptrBlock), _saveVer(saveVer) {
+Serializer::Serializer(System *stub, File *stream, Mode mode, uint8_t *ptrBlock, uint16_t saveVer)
+	: sys(stub), _stream(stream), _mode(mode), _ptrBlock(ptrBlock), _saveVer(saveVer) {
 }
 
 void Serializer::saveOrLoadEntries(Entry *entry) {
-	debug(DBG_SER, "Serializer::saveOrLoadEntries() _mode=%d", _mode);
+	sys->debug(DBG_SER, "Serializer::saveOrLoadEntries() _mode=%d", _mode);
 	_bytesCount = 0;
 	switch (_mode) {
 	case SM_SAVE:
@@ -35,11 +36,11 @@ void Serializer::saveOrLoadEntries(Entry *entry) {
 		loadEntries(entry);
 		break;	
 	}
-	debug(DBG_SER, "Serializer::saveOrLoadEntries() _bytesCount=%d", _bytesCount);
+	sys->debug(DBG_SER, "Serializer::saveOrLoadEntries() _bytesCount=%d", _bytesCount);
 }
 
 void Serializer::saveEntries(Entry *entry) {
-	debug(DBG_SER, "Serializer::saveEntries()");
+	sys->debug(DBG_SER, "Serializer::saveEntries()");
 	for (; entry->type != SET_END; ++entry) {
 		if (entry->maxVer == CUR_VER) {
 			switch (entry->type) {
@@ -72,7 +73,7 @@ void Serializer::saveEntries(Entry *entry) {
 }
 
 void Serializer::loadEntries(Entry *entry) {
-	debug(DBG_SER, "Serializer::loadEntries()");
+	sys->debug(DBG_SER, "Serializer::loadEntries()");
 	for (; entry->type != SET_END; ++entry) {
 		if (_saveVer >= entry->minVer && _saveVer <= entry->maxVer) {
 			switch (entry->type) {

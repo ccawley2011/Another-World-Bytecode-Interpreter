@@ -29,6 +29,7 @@
 #define SE_END()             { Serializer::SET_END, 0, 0, 0, 0, 0 }
 
 struct File;
+struct System;
 
 struct Serializer {
 	enum {
@@ -63,13 +64,14 @@ struct Serializer {
 		uint16_t maxVer;
 	};
 
+	System *sys;
 	File *_stream;
 	Mode _mode;
 	uint8_t *_ptrBlock;
 	uint16_t _saveVer;
 	uint32_t _bytesCount;
 	
-	Serializer(File *stream, Mode mode, uint8_t *ptrBlock, uint16_t saveVer = CUR_VER);
+	Serializer(System *stub, File *stream, Mode mode, uint8_t *ptrBlock, uint16_t saveVer = CUR_VER);
 
 	void saveOrLoadEntries(Entry *entry);
 

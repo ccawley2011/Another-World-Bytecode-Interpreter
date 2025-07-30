@@ -51,27 +51,27 @@ void VirtualMachine::init() {
 void VirtualMachine::op_movConst() {
 	uint8_t variableId = _scriptPtr.fetchByte();
 	int16_t value = _scriptPtr.fetchWord();
-	debug(DBG_VM, "VirtualMachine::op_movConst(0x%02X, %d)", variableId, value);
+	sys->debug(DBG_VM, "VirtualMachine::op_movConst(0x%02X, %d)", variableId, value);
 	vmVariables[variableId] = value;
 }
 
 void VirtualMachine::op_mov() {
 	uint8_t dstVariableId = _scriptPtr.fetchByte();
 	uint8_t srcVariableId = _scriptPtr.fetchByte();	
-	debug(DBG_VM, "VirtualMachine::op_mov(0x%02X, 0x%02X)", dstVariableId, srcVariableId);
+	sys->debug(DBG_VM, "VirtualMachine::op_mov(0x%02X, 0x%02X)", dstVariableId, srcVariableId);
 	vmVariables[dstVariableId] = vmVariables[srcVariableId];
 }
 
 void VirtualMachine::op_add() {
 	uint8_t dstVariableId = _scriptPtr.fetchByte();
 	uint8_t srcVariableId = _scriptPtr.fetchByte();
-	debug(DBG_VM, "VirtualMachine::op_add(0x%02X, 0x%02X)", dstVariableId, srcVariableId);
+	sys->debug(DBG_VM, "VirtualMachine::op_add(0x%02X, 0x%02X)", dstVariableId, srcVariableId);
 	vmVariables[dstVariableId] += vmVariables[srcVariableId];
 }
 
 void VirtualMachine::op_addConst() {
 	if (res->currentPartId == 0x3E86 && _scriptPtr.pc == res->segBytecode + 0x6D48) {
-		warning("VirtualMachine::op_addConst() hack for non-stop looping gun sound bug");
+		sys->warning("VirtualMachine::op_addConst() hack for non-stop looping gun sound bug");
 		// the script 0x27 slot 0x17 doesn't stop the gun sound from looping, I 
 		// don't really know why ; for now, let's play the 'stopping sound' like 
 		// the other scripts do
@@ -82,7 +82,7 @@ void VirtualMachine::op_addConst() {
 	}
 	uint8_t variableId = _scriptPtr.fetchByte();
 	int16_t value = _scriptPtr.fetchWord();
-	debug(DBG_VM, "VirtualMachine::op_addConst(0x%02X, %d)", variableId, value);
+	sys->debug(DBG_VM, "VirtualMachine::op_addConst(0x%02X, %d)", variableId, value);
 	vmVariables[variableId] += value;
 }
 
@@ -91,19 +91,19 @@ void VirtualMachine::op_call() {
 	uint16_t offset = _scriptPtr.fetchWord();
 	uint8_t sp = _stackPtr;
 
-	debug(DBG_VM, "VirtualMachine::op_call(0x%X)", offset);
+	sys->debug(DBG_VM, "VirtualMachine::op_call(0x%X)", offset);
 	_scriptStackCalls[sp] = _scriptPtr.pc - res->segBytecode;
 	if (_stackPtr == 0xFF) {
-		error("VirtualMachine::op_call() ec=0x%X stack overflow", 0x8F);
+		sys->error("VirtualMachine::op_call() ec=0x%X stack overflow", 0x8F);
 	}
 	++_stackPtr;
 	_scriptPtr.pc = res->segBytecode + offset ;
 }
 
 void VirtualMachine::op_ret() {
-	debug(DBG_VM, "VirtualMachine::op_ret()");
+	sys->debug(DBG_VM, "VirtualMachine::op_ret()");
 	if (_stackPtr == 0) {
-		error("VirtualMachine::op_ret() ec=0x%X stack underflow", 0x8F);
+		sys->error("VirtualMachine::op_ret() ec=0x%X stack underflow", 0x8F);
 	}	
 	--_stackPtr;
 	uint8_t sp = _stackPtr;
@@ -111,26 +111,26 @@ void VirtualMachine::op_ret() {
 }
 
 void VirtualMachine::op_pauseThread() {
-	debug(DBG_VM, "VirtualMachine::op_pauseThread()");
+	sys->debug(DBG_VM, "VirtualMachine::op_pauseThread()");
 	gotoNextThread = true;
 }
 
 void VirtualMachine::op_jmp() {
 	uint16_t pcOffset = _scriptPtr.fetchWord();
-	debug(DBG_VM, "VirtualMachine::op_jmp(0x%02X)", pcOffset);
+	sys->debug(DBG_VM, "VirtualMachine::op_jmp(0x%02X)", pcOffset);
 	_scriptPtr.pc = res->segBytecode + pcOffset;	
 }
 
 void VirtualMachine::op_setSetVect() {
 	uint8_t threadId = _scriptPtr.fetchByte();
 	uint16_t pcOffsetRequested = _scriptPtr.fetchWord();
-	debug(DBG_VM, "VirtualMachine::op_setSetVect(0x%X, 0x%X)", threadId,pcOffsetRequested);
+	sys->debug(DBG_VM, "VirtualMachine::op_setSetVect(0x%X, 0x%X)", threadId,pcOffsetRequested);
 	threadsData[REQUESTED_PC_OFFSET][threadId] = pcOffsetRequested;
 }
 
 void VirtualMachine::op_jnz() {
 	uint8_t i = _scriptPtr.fetchByte();
-	debug(DBG_VM, "VirtualMachine::op_jnz(0x%02X)", i);
+	sys->debug(DBG_VM, "VirtualMachine::op_jnz(0x%02X)", i);
 	--vmVariables[i];
 	if (vmVariables[i] != 0) {
 		op_jmp();
@@ -152,7 +152,7 @@ void VirtualMachine::op_condJmp() {
 	} else {
     a = _scriptPtr.fetchByte();
 	}
-	debug(DBG_VM, "VirtualMachine::op_condJmp(%d, 0x%02X, 0x%02X)", opcode, b, a);
+	sys->debug(DBG_VM, "VirtualMachine::op_condJmp(%d, 0x%02X, 0x%02X)", opcode, b, a);
 
 	// Check if the conditional value is met.
 	bool expr = false;
@@ -174,7 +174,7 @@ void VirtualMachine::op_condJmp() {
           // counters
           vmVariables[0x32] = 6;
           vmVariables[0x64] = 20;
-          warning("Script::op_condJmp() bypassing protection");
+          sys->warning("Script::op_condJmp() bypassing protection");
           expr = true;
         }
       }
@@ -196,7 +196,7 @@ void VirtualMachine::op_condJmp() {
 		expr = (b <= a);
 		break;
 	default:
-		warning("VirtualMachine::op_condJmp() invalid condition %d", (opcode & 7));
+		sys->warning("VirtualMachine::op_condJmp() invalid condition %d", (opcode & 7));
 		break;
 	}
 
@@ -210,7 +210,7 @@ void VirtualMachine::op_condJmp() {
 
 void VirtualMachine::op_setPalette() {
 	uint16_t paletteId = _scriptPtr.fetchWord();
-	debug(DBG_VM, "VirtualMachine::op_changePalette(%d)", paletteId);
+	sys->debug(DBG_VM, "VirtualMachine::op_changePalette(%d)", paletteId);
 	video->paletteIdRequested = paletteId >> 8;
 }
 
@@ -228,13 +228,13 @@ void VirtualMachine::op_resetThread() {
 	int8_t n = i - threadId;
 
 	if (n < 0) {
-		warning("VirtualMachine::op_resetThread() ec=0x%X (n < 0)", 0x880);
+		sys->warning("VirtualMachine::op_resetThread() ec=0x%X (n < 0)", 0x880);
 		return;
 	}
 	++n;
 	uint8_t a = _scriptPtr.fetchByte();
 
-	debug(DBG_VM, "VirtualMachine::op_resetThread(%d, %d, %d)", threadId, i, a);
+	sys->debug(DBG_VM, "VirtualMachine::op_resetThread(%d, %d, %d)", threadId, i, a);
 
 	if (a == 2) {
 		uint16_t *p = &threadsData[REQUESTED_PC_OFFSET][threadId];
@@ -251,21 +251,21 @@ void VirtualMachine::op_resetThread() {
 
 void VirtualMachine::op_selectVideoPage() {
 	uint8_t frameBufferId = _scriptPtr.fetchByte();
-	debug(DBG_VM, "VirtualMachine::op_selectVideoPage(%d)", frameBufferId);
+	sys->debug(DBG_VM, "VirtualMachine::op_selectVideoPage(%d)", frameBufferId);
 	video->changePagePtr1(frameBufferId);
 }
 
 void VirtualMachine::op_fillVideoPage() {
 	uint8_t pageId = _scriptPtr.fetchByte();
 	uint8_t color = _scriptPtr.fetchByte();
-	debug(DBG_VM, "VirtualMachine::op_fillVideoPage(%d, %d)", pageId, color);
+	sys->debug(DBG_VM, "VirtualMachine::op_fillVideoPage(%d, %d)", pageId, color);
 	video->fillPage(pageId, color);
 }
 
 void VirtualMachine::op_copyVideoPage() {
 	uint8_t srcPageId = _scriptPtr.fetchByte();
 	uint8_t dstPageId = _scriptPtr.fetchByte();
-	debug(DBG_VM, "VirtualMachine::op_copyVideoPage(%d, %d)", srcPageId, dstPageId);
+	sys->debug(DBG_VM, "VirtualMachine::op_copyVideoPage(%d, %d)", srcPageId, dstPageId);
 	video->copyPage(srcPageId, dstPageId, vmVariables[VM_VARIABLE_SCROLL_Y]);
 }
 
@@ -274,7 +274,7 @@ uint32_t lastTimeStamp = 0;
 void VirtualMachine::op_blitFramebuffer() {
 
 	uint8_t pageId = _scriptPtr.fetchByte();
-	debug(DBG_VM, "VirtualMachine::op_blitFramebuffer(%d)", pageId);
+	sys->debug(DBG_VM, "VirtualMachine::op_blitFramebuffer(%d)", pageId);
 	inp_handleSpecialKeys();
 
   int32_t delay = sys->getTimeStamp() - lastTimeStamp;
@@ -296,7 +296,7 @@ void VirtualMachine::op_blitFramebuffer() {
 }
 
 void VirtualMachine::op_killThread() {
-	debug(DBG_VM, "VirtualMachine::op_killThread()");
+	sys->debug(DBG_VM, "VirtualMachine::op_killThread()");
 	_scriptPtr.pc = res->segBytecode + 0xFFFF;
 	gotoNextThread = true;
 }
@@ -307,7 +307,7 @@ void VirtualMachine::op_drawString() {
 	uint16_t y = _scriptPtr.fetchByte();
 	uint16_t color = _scriptPtr.fetchByte();
 
-	debug(DBG_VM, "VirtualMachine::op_drawString(0x%03X, %d, %d, %d)", stringId, x, y, color);
+	sys->debug(DBG_VM, "VirtualMachine::op_drawString(0x%03X, %d, %d, %d)", stringId, x, y, color);
 
 	video->drawString(color, x, y, stringId);
 }
@@ -315,35 +315,35 @@ void VirtualMachine::op_drawString() {
 void VirtualMachine::op_sub() {
 	uint8_t i = _scriptPtr.fetchByte();
 	uint8_t j = _scriptPtr.fetchByte();
-	debug(DBG_VM, "VirtualMachine::op_sub(0x%02X, 0x%02X)", i, j);
+	sys->debug(DBG_VM, "VirtualMachine::op_sub(0x%02X, 0x%02X)", i, j);
 	vmVariables[i] -= vmVariables[j];
 }
 
 void VirtualMachine::op_and() {
 	uint8_t variableId = _scriptPtr.fetchByte();
 	uint16_t n = _scriptPtr.fetchWord();
-	debug(DBG_VM, "VirtualMachine::op_and(0x%02X, %d)", variableId, n);
+	sys->debug(DBG_VM, "VirtualMachine::op_and(0x%02X, %d)", variableId, n);
 	vmVariables[variableId] = (uint16_t)vmVariables[variableId] & n;
 }
 
 void VirtualMachine::op_or() {
 	uint8_t variableId = _scriptPtr.fetchByte();
 	uint16_t value = _scriptPtr.fetchWord();
-	debug(DBG_VM, "VirtualMachine::op_or(0x%02X, %d)", variableId, value);
+	sys->debug(DBG_VM, "VirtualMachine::op_or(0x%02X, %d)", variableId, value);
 	vmVariables[variableId] = (uint16_t)vmVariables[variableId] | value;
 }
 
 void VirtualMachine::op_shl() {
 	uint8_t variableId = _scriptPtr.fetchByte();
 	uint16_t leftShiftValue = _scriptPtr.fetchWord();
-	debug(DBG_VM, "VirtualMachine::op_shl(0x%02X, %d)", variableId, leftShiftValue);
+	sys->debug(DBG_VM, "VirtualMachine::op_shl(0x%02X, %d)", variableId, leftShiftValue);
 	vmVariables[variableId] = (uint16_t)vmVariables[variableId] << leftShiftValue;
 }
 
 void VirtualMachine::op_shr() {
 	uint8_t variableId = _scriptPtr.fetchByte();
 	uint16_t rightShiftValue = _scriptPtr.fetchWord();
-	debug(DBG_VM, "VirtualMachine::op_shr(0x%02X, %d)", variableId, rightShiftValue);
+	sys->debug(DBG_VM, "VirtualMachine::op_shr(0x%02X, %d)", variableId, rightShiftValue);
 	vmVariables[variableId] = (uint16_t)vmVariables[variableId] >> rightShiftValue;
 }
 
@@ -352,14 +352,14 @@ void VirtualMachine::op_playSound() {
 	uint8_t freq = _scriptPtr.fetchByte();
 	uint8_t vol = _scriptPtr.fetchByte();
 	uint8_t channel = _scriptPtr.fetchByte();
-	debug(DBG_VM, "VirtualMachine::op_playSound(0x%X, %d, %d, %d)", resourceId, freq, vol, channel);
+	sys->debug(DBG_VM, "VirtualMachine::op_playSound(0x%X, %d, %d, %d)", resourceId, freq, vol, channel);
 	snd_playSound(resourceId, freq, vol, channel);
 }
 
 void VirtualMachine::op_updateMemList() {
 
 	uint16_t resourceId = _scriptPtr.fetchWord();
-	debug(DBG_VM, "VirtualMachine::op_updateMemList(%d)", resourceId);
+	sys->debug(DBG_VM, "VirtualMachine::op_updateMemList(%d)", resourceId);
 
 	if (resourceId == 0) {
 		player->stop();
@@ -374,7 +374,7 @@ void VirtualMachine::op_playMusic() {
 	uint16_t resNum = _scriptPtr.fetchWord();
 	uint16_t delay = _scriptPtr.fetchWord();
 	uint8_t pos = _scriptPtr.fetchByte();
-	debug(DBG_VM, "VirtualMachine::op_playMusic(0x%X, %d, %d)", resNum, delay, pos);
+	sys->debug(DBG_VM, "VirtualMachine::op_playMusic(0x%X, %d, %d)", resNum, delay, pos);
 	snd_playMusic(resNum, delay, pos);
 }
 
@@ -457,14 +457,14 @@ void VirtualMachine::hostFrame() {
 			_stackPtr = 0;
 
 			gotoNextThread = false;
-			debug(DBG_VM, "VirtualMachine::hostFrame() i=0x%02X n=0x%02X *p=0x%02X", threadId, n, *_scriptPtr.pc);
+			sys->debug(DBG_VM, "VirtualMachine::hostFrame() i=0x%02X n=0x%02X *p=0x%02X", threadId, n, *_scriptPtr.pc);
 			executeThread();
 
 			//Since .pc is going to be modified by this next loop iteration, we need to save it.
 			threadsData[PC_OFFSET][threadId] = _scriptPtr.pc - res->segBytecode;
 
 
-			debug(DBG_VM, "VirtualMachine::hostFrame() i=0x%02X pos=0x%X", threadId, threadsData[PC_OFFSET][threadId]);
+			sys->debug(DBG_VM, "VirtualMachine::hostFrame() i=0x%02X pos=0x%X", threadId, threadsData[PC_OFFSET][threadId]);
 			if (sys->input.quit) {
 				break;
 			}
@@ -494,7 +494,7 @@ void VirtualMachine::executeThread() {
 				y = 199;
 				x += h;
 			}
-			debug(DBG_VIDEO, "vid_opcd_0x80 : opcode=0x%X off=0x%X x=%d y=%d", opcode, off, x, y);
+			sys->debug(DBG_VIDEO, "vid_opcd_0x80 : opcode=0x%X off=0x%X x=%d y=%d", opcode, off, x, y);
 
 			// This switch the polygon database to "cinematic" and probably draws a black polygon
 			// over all the screen.
@@ -563,7 +563,7 @@ void VirtualMachine::executeThread() {
 					zoom = 0x40;
 				}
 			}
-			debug(DBG_VIDEO, "vid_opcd_0x40 : off=0x%X x=%d y=%d", off, x, y);
+			sys->debug(DBG_VIDEO, "vid_opcd_0x40 : off=0x%X x=%d y=%d", off, x, y);
 			video->setDataBuffer(res->_useSegVideo2 ? res->_segVideo2 : res->segCinematic, off);
 			video->readAndDrawPolygon(0xFF, zoom, Point(x, y));
 
@@ -573,7 +573,7 @@ void VirtualMachine::executeThread() {
 		
 		if (opcode > 0x1A) 
 		{
-			error("VirtualMachine::executeThread() ec=0x%X invalid opcode=0x%X", 0xFFF, opcode);
+			sys->error("VirtualMachine::executeThread() ec=0x%X invalid opcode=0x%X", 0xFFF, opcode);
 		} 
 		else 
 		{
@@ -660,14 +660,14 @@ void VirtualMachine::inp_handleSpecialKeys() {
 
 	// XXX
 	if (vmVariables[0xC9] == 1) {
-		warning("VirtualMachine::inp_handleSpecialKeys() unhandled case (vmVariables[0xC9] == 1)");
+		sys->warning("VirtualMachine::inp_handleSpecialKeys() unhandled case (vmVariables[0xC9] == 1)");
 	}
 
 }
 
 void VirtualMachine::snd_playSound(uint16_t resNum, uint8_t freq, uint8_t vol, uint8_t channel) {
 
-	debug(DBG_SND, "snd_playSound(0x%X, %d, %d, %d)", resNum, freq, vol, channel);
+	sys->debug(DBG_SND, "snd_playSound(0x%X, %d, %d, %d)", resNum, freq, vol, channel);
 	
 	MemEntry *me = &res->_memList[resNum];
 
@@ -694,7 +694,7 @@ void VirtualMachine::snd_playSound(uint16_t resNum, uint8_t freq, uint8_t vol, u
 
 void VirtualMachine::snd_playMusic(uint16_t resNum, uint16_t delay, uint8_t pos) {
 
-	debug(DBG_SND, "snd_playMusic(0x%X, %d, %d)", resNum, delay, pos);
+	sys->debug(DBG_SND, "snd_playMusic(0x%X, %d, %d)", resNum, delay, pos);
 
 	if (resNum != 0) {
 		player->loadSfxModule(resNum, delay, pos);

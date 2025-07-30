@@ -23,7 +23,7 @@
 #include "parts.h"
 
 Engine::Engine(System *paramSys, const char *dataDir, const char *saveDir)
-	: sys(paramSys), vm(&mixer, &res, &player, &video, sys), mixer(sys), res(&video, dataDir), 
+	: sys(paramSys), vm(&mixer, &res, &player, &video, sys), mixer(sys), res(&video, sys, dataDir), 
 	player(&mixer, &res, sys), video(&res, sys), _dataDir(dataDir), _saveDir(saveDir), _stateSlot(0) {
 }
 
@@ -107,7 +107,7 @@ void Engine::processInput() {
 		int8_t slot = _stateSlot + sys->input.stateSlot;
 		if (slot >= 0 && slot < MAX_SAVE_SLOTS) {
 			_stateSlot = slot;
-			debug(DBG_INFO, "Current game state slot is %d", _stateSlot);
+			sys->debug(DBG_INFO, "Current game state slot is %d", _stateSlot);
 		}
 		sys->input.stateSlot = 0;
 	}
@@ -122,7 +122,7 @@ void Engine::saveGameState(uint8_t slot, const char *desc) {
 	makeGameStateName(slot, stateFile);
 	File f(true);
 	if (!f.open(stateFile, _saveDir, "wb")) {
-		warning("Unable to save state file '%s'", stateFile);
+		sys->warning("Unable to save state file '%s'", stateFile);
 	} else {
 		// header
 		f.writeUint32BE('AWSV');
@@ -132,16 +132,16 @@ void Engine::saveGameState(uint8_t slot, const char *desc) {
 		strncpy(hdrdesc, desc, sizeof(hdrdesc) - 1);
 		f.write(hdrdesc, sizeof(hdrdesc));
 		// contents
-		Serializer s(&f, Serializer::SM_SAVE, res._memPtrStart);
+		Serializer s(sys, &f, Serializer::SM_SAVE, res._memPtrStart);
 		vm.saveOrLoad(s);
 		res.saveOrLoad(s);
 		video.saveOrLoad(s);
 		player.saveOrLoad(s);
 		mixer.saveOrLoad(s);
 		if (f.ioErr()) {
-			warning("I/O error when saving game state");
+			sys->warning("I/O error when saving game state");
 		} else {
-			debug(DBG_INFO, "Saved state to slot %d", _stateSlot);
+			sys->debug(DBG_INFO, "Saved state to slot %d", _stateSlot);
 		}
 	}
 }
@@ -151,11 +151,11 @@ void Engine::loadGameState(uint8_t slot) {
 	makeGameStateName(slot, stateFile);
 	File f(true);
 	if (!f.open(stateFile, _saveDir, "rb")) {
-		warning("Unable to open state file '%s'", stateFile);
+		sys->warning("Unable to open state file '%s'", stateFile);
 	} else {
 		uint32_t id = f.readUint32BE();
 		if (id != 'AWSV') {
-			warning("Bad savegame format");
+			sys->warning("Bad savegame format");
 		} else {
 			// mute
 			player.stop();
@@ -166,7 +166,7 @@ void Engine::loadGameState(uint8_t slot) {
 			char hdrdesc[32];
 			f.read(hdrdesc, sizeof(hdrdesc));
 			// contents
-			Serializer s(&f, Serializer::SM_LOAD, res._memPtrStart, ver);
+			Serializer s(sys, &f, Serializer::SM_LOAD, res._memPtrStart, ver);
 			vm.saveOrLoad(s);
 			res.saveOrLoad(s);
 			video.saveOrLoad(s);
@@ -174,9 +174,9 @@ void Engine::loadGameState(uint8_t slot) {
 			mixer.saveOrLoad(s);
 		}
 		if (f.ioErr()) {
-			warning("I/O error when loading game state");
+			sys->warning("I/O error when loading game state");
 		} else {
-			debug(DBG_INFO, "Loaded state from slot %d", _stateSlot);
+			sys->debug(DBG_INFO, "Loaded state from slot %d", _stateSlot);
 		}
 	}
 }

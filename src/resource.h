@@ -57,6 +57,7 @@ struct MemEntry {
 */
 
 struct Serializer;
+struct System;
 struct Video;
 
 struct Resource {
@@ -82,6 +83,7 @@ struct Resource {
 	
 	
 	Video *video;
+	System *sys;
 	const char *_dataDir;
 	MemEntry _memList[150];
 	uint16_t _numMemList;
@@ -94,7 +96,7 @@ struct Resource {
 	uint8_t *segCinematic;
 	uint8_t *_segVideo2;
 
-	Resource(Video *vid, const char *dataDir);
+	Resource(Video *vid, System *stub, const char *dataDir);
 	
 	void readBank(const MemEntry *me, uint8_t *dstBuf);
 	void readEntries();
